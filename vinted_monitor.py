@@ -17,7 +17,7 @@ from urllib.request import Request, urlopen
 import requests
 
 from bot import Listing, detect_model, phone_model, resale_estimate
-from polling import remaining_slots, retry_delay, stream_workers, trace
+from polling import WINDOW_SECONDS, retry_delay, stream_workers, trace
 
 ORIGIN = "https://www.vinted.pl"
 STATE = Path(".vinted-state.json")
@@ -174,6 +174,7 @@ def settings_request(path, data=None):
 
 
 CATALOG_PAGES = 3
+VINTED_POLL_SECONDS = 10
 
 
 def fetch_catalog(page_number, phones=False):
@@ -219,6 +220,15 @@ def send_listing(hook, payload):
         raise RuntimeError(f"Wysyłka na Discord: HTTP {error.code}.") from None
 
 
+def remaining_slots(started):
+    for offset in range(VINTED_POLL_SECONDS, WINDOW_SECONDS, VINTED_POLL_SECONDS):
+        delay = started + offset - time.monotonic()
+        if delay < 0:
+            continue
+        time.sleep(delay)
+        yield offset
+
+
 def catalogue_window(read, pages, phones):
     """Keep each front page on its own clock while recovery pages are being read."""
     first_page = Event()
@@ -240,8 +250,14 @@ def catalogue_window(read, pages, phones):
         finally:
             if not focused:
                 first_page.set()
+        if limited.is_set():
+            return
         for _ in remaining_slots(started):
+            if limited.is_set():
+                break
             fetch(1, focused, emit)
+            if limited.is_set():
+                break
 
     def recover_pages(emit):
         first_page.wait()
@@ -279,7 +295,7 @@ def scan(hook, settings, report, *, front_only=False, phones=False, window=False
     checked = 0
     pending = metadata.setdefault("pending", {})
     pages = 1 if front_only else CATALOG_PAGES
-    report["searches_total"] = pages - 1 + (1 + int(phones)) * (3 if window else 1)
+    report["searches_total"] = pages - 1 + (1 + int(phones)) * (WINDOW_SECONDS // VINTED_POLL_SECONDS if window else 1)
 
     def checkpoint():
         save(seen, legacy_cutoff, baseline_pages=sorted(baseline_pages),
@@ -436,7 +452,7 @@ def run_scan(hook, window):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--window", action="store_true", help="Sprawdzaj pierwsze strony co 20 s przez minutę.")
+    parser.add_argument("--window", action="store_true", help=f"Sprawdzaj pierwsze strony co {VINTED_POLL_SECONDS} s przez minutę.")
     options = parser.parse_args()
     hook = os.environ.get("DISCORD_VINTED_WEBHOOK_URL", "").strip()
     if not HOOK.fullmatch(hook):
