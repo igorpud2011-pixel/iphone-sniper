@@ -314,14 +314,29 @@ def scan(hook, settings, report, *, front_only=False, phones=False, window=False
             trace("vinted", "phones_read" if focused else "front_read", started=round(started, 3), cards=len(cards))
         return cards, None, observed
 
-    def deliver(item_id, url, details, observed):
-        payload = alert_payload(item_id, details, url, settings)
-        if not payload:
-            if pending.pop(item_id, None) is not None:
+    def flush_pending():
+        retry_started = time.monotonic()
+        batch_size = 5 if window else 1
+        # Snapshot entries because confirmed sends remove them from the queue.
+        remaining = list(pending.items())
+        for offset in range(0, len(remaining), batch_size):
+            if metadata.get("discord_until", 0) > time.time() or time.monotonic() - retry_started >= 3:
+                break
+            batch = remaining[offset:offset + batch_size]
+            messages = []
+            for item_id, (url, details, observed) in batch:
+                payload = alert_payload(item_id, details, url, settings)
+                if payload:
+                    messages.append((item_id, observed, payload))
+                else:
+                    pending.pop(item_id, None)
+            if not messages:
                 checkpoint()
-            return
-        report["matched"] += 1
-        if metadata.get("discord_until", 0) <= time.time():
+                continue
+            payload = {**messages[0][2], "embeds": [
+                embed for _, _, item in messages for embed in item["embeds"]
+            ]}
+            report["matched"] += len(messages)
             try:
                 send_listing(hook, payload)
             except DiscordLimited as error:
@@ -331,24 +346,15 @@ def scan(hook, settings, report, *, front_only=False, phones=False, window=False
                 metadata["discord_until"] = time.time() + 10
                 report["errors"].append(f"Wysyłka Vinted: {type(error).__name__}.")
             else:
-                report["alerts"] += 1
-                trace("vinted", "accepted", since_detection=round(max(0, time.time() - observed), 2))
-                seen.append(item_id)
-                known.add(item_id)
-                pending.pop(item_id, None)
-                checkpoint()
-                return
-        if item_id not in pending:
-            pending[item_id] = [url, details, observed]
+                for item_id, observed, _ in messages:
+                    report["alerts"] += 1
+                    trace("vinted", "accepted", since_detection=round(max(0, time.time() - observed), 2))
+                    seen.append(item_id)
+                    known.add(item_id)
+                    pending.pop(item_id, None)
             checkpoint()
 
-    # Confirmed receipts survive restarts. A Discord limit does not discard
-    # other newly seen listings, and a pending item can outlive a catalogue page.
-    retry_started = time.monotonic()
-    for item_id, (url, details, observed) in list(pending.items()):
-        if metadata.get("discord_until", 0) > time.time() or time.monotonic() - retry_started >= 3:
-            break
-        deliver(item_id, url, details, observed)
+    flush_pending()
     if blocked:
         report["errors"].append("Vinted: przerwa po ograniczeniu dostępu.")
         return
@@ -389,10 +395,12 @@ def scan(hook, settings, report, *, front_only=False, phones=False, window=False
             if (item_id, details) in processed:
                 continue
             processed.add((item_id, details))
-            deliver(item_id, url, details, observed)
+            if alert_payload(item_id, details, url, settings):
+                pending[item_id] = [url, details, observed]
         if initial_page:
             baseline_pages.remove(page)
         checkpoint()
+        flush_pending()
 
     if window:
         for page, focused, result in catalogue_window(read, pages, phones):
