@@ -74,18 +74,26 @@ class Catalog(HTMLParser):
     def __init__(self):
         super().__init__()
         self.cards = {}
+        self.overlay = None
 
     def handle_starttag(self, tag, attrs):
-        if tag != "a":
-            return
         attrs = dict(attrs)
-        if not attrs.get("data-testid", "").endswith("--overlay-link"):
-            return
-        path = urlsplit(attrs.get("href", "")).path
-        match = LINK.fullmatch(path)
-        title = attrs.get("title", "")
-        if match and title:
-            self.cards[match[1]] = (ORIGIN + path, title)
+        if tag == "a":
+            self.overlay = None
+            if not attrs.get("data-testid", "").endswith("--overlay-link"):
+                return
+            path = urlsplit(attrs.get("href", "")).path
+            match = LINK.fullmatch(path)
+            if match:
+                self.overlay = match[1], ORIGIN + path
+        if self.overlay and attrs.get("title", "").strip():
+            item_id, url = self.overlay
+            self.cards[item_id] = (url, attrs["title"].strip())
+            self.overlay = None
+
+    def handle_endtag(self, tag):
+        if tag == "a":
+            self.overlay = None
 
 
 def save(seen, legacy_cutoff=None, **metadata):
