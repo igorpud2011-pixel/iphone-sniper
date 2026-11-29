@@ -11,7 +11,7 @@ from functools import partial
 from html.parser import HTMLParser
 from threading import Event
 from urllib.error import HTTPError
-from urllib.parse import unquote, urlencode, urlsplit
+from urllib.parse import parse_qsl, unquote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 import requests
@@ -172,9 +172,13 @@ def settings_request(path, data=None):
     headers = {"Authorization": "Bearer " + os.environ["SETTINGS_KEY"].strip()}
     if data is not None:
         headers["Content-Type"] = "application/json"
-    endpoint = base if path == "settings" else base.split("?", 1)[0].rsplit("/", 1)[0] + "/health"
+    parameters = [(key, value) for key, value in parse_qsl(location.query, keep_blank_values=True)
+                  if key != "profile"]
+    parameters.append(("profile", "vinted"))
+    endpoint_path = location.path if path == "settings" else location.path.rsplit("/", 1)[0] + "/health"
+    endpoint = location._replace(path=endpoint_path, query="", fragment="").geturl()
     response = requests.request("GET" if data is None else "POST", endpoint,
-                                params={"profile": "vinted"}, headers=headers, json=data, timeout=12)
+                                params=parameters, headers=headers, json=data, timeout=12)
     if not response.ok:
         raise RuntimeError(f"Panel Vinted /{path}: HTTP {response.status_code}.")
     return response.json()
