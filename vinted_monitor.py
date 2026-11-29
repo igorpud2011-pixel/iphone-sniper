@@ -30,6 +30,13 @@ ACCESSORY = re.compile(
     r"lcd|oled|akumulator\w*|czesci|plyt[ay] glown\w*|tasm[ay]|pudelk\w*|klapk\w*|dummy|"
     r"atrap\w*|samo szklo|nakladk\w*|pancerz\w*|futeraly?|screen protector)\b"
 )
+CASE_TERMS = (
+    r"telefon\s*tok\w*|tok(?:ok|ot|kal|ban)?|suojakotelo\w*|puhelinkotelo\w*|"
+    r"kotelo\w*|telefoonhoes\w*|handyhuell\w*|handyhull\w*|schutzhuell\w*|"
+    r"puzdro\w*|pouzdro\w*|kryt\w*|huse\w*|bumper\w*|tasche\w*|"
+    r"deksel\w*|skal\w*|obal\w*|krytka\w*|uzvalkal\w*|dekl\w*"
+)
+CASE_NAME = re.compile(r"\b(?:" + CASE_TERMS + r")\b")
 PART = re.compile(
     r"^(?:(?:now\w*|oryginaln\w*|uzywan\w*|zamiennik)\s+)*"
     r"(?:bateri\w*|aparat|kamera|modul|glosnik|szybk\w*)\b|"
@@ -37,7 +44,7 @@ PART = re.compile(
 )
 BUNDLE = re.compile(
     r"(?:\s+(?:z|w zestawie z|plus|gratis)\s+|\s*\+\s*)"
-    r"(?=(?:etui\w*|cases?|cover|coque|pokrow\w*|ladowar\w*|pudelk\w*)\b)"
+    r"(?=(?:etui\w*|cases?|cover|coque|pokrow\w*|ladowar\w*|pudelk\w*|" + CASE_TERMS + r")\b)"
 )
 ACCESSORY_ONLY = re.compile(r"\b(?:bez telefonu|bez iphona|telefonu brak|telefon nie jest|telefon nie wchodzi|tylko etui|samo etui|same etui|only case|case only|phone not included|bez smartfona)\b")
 ACCESSORY_CATEGORY = re.compile(r"\b(?:akcesoria|accessories|cases|etui|pokrowce|czesci|spare parts|ochrona ekranu)\b")
@@ -52,7 +59,7 @@ def normalize_title(title):
 def is_accessory(title):
     title = normalize_title(title)
     subject = BUNDLE.split(title, maxsplit=1)[0]
-    return bool(ACCESSORY_ONLY.search(title) or ACCESSORY.search(subject) or PART.search(subject))
+    return bool(ACCESSORY_ONLY.search(title) or ACCESSORY.search(subject) or CASE_NAME.search(subject) or PART.search(subject))
 
 
 def is_phone_title(title, url="", category="", model_title=None):
@@ -192,7 +199,8 @@ def fetch_catalog(page_number, phones=False):
         page = response.read(12_000_000)
     catalog = Catalog()
     catalog.feed(page.decode("utf-8", errors="replace"))
-    return catalog.cards
+    return {item_id: (url, details) for item_id, (url, details) in catalog.cards.items()
+            if (model := MODEL.search(details)) and detect_model(model[1])}
 
 
 class DiscordLimited(RuntimeError):
