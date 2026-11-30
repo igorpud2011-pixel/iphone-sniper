@@ -1,13 +1,6 @@
 {
   "initialized": true,
   "seen_ids": [
-    "ID1CXQIH",
-    "ID1DR9UK",
-    "ID1DR9KS",
-    "IDSYRNB",
-    "ID1BDDFX",
-    "ID1DR9RF",
-    "ID1DR9O4",
     "ID1DR9UX",
     "ID1DR9NJ",
     "ID1CROQ5",
@@ -12000,7 +11993,14 @@
     "ID1CGL4O",
     "ID1DWOJT",
     "ID13OIZP",
-    "ID1BJOML"
+    "ID1BJOML",
+    "ID1BGUO1",
+    "ID13KLOP",
+    "ID1DWOLH",
+    "ID1DWO7N",
+    "ID1DWO5G",
+    "ID19GGR8",
+    "ID16IRLW"
   ],
   "initialized_searches": [
     "https://www.olx.pl/elektronika/telefony/q-iphone-11/?search%5Border%5D=created_at%3Adesc&search%5Bfilter_float_price%3Afrom%5D=0&page=2&search%5Bprivate_business%5D=private",
@@ -19814,11 +19814,10 @@
     "ID1C85LC",
     "ID1DWNPC",
     "ID1DWNGP",
-    "ID1DWOJT"
+    "ID1DWOJT",
+    "ID1DWO5G"
   ],
   "rejected_ids": [
-    "ID1DLFBA",
-    "ID1DLFBY",
     "ID1DLFEB",
     "ID1DLFEX",
     "ID1DLFG1",
@@ -29454,6 +29453,7 @@
     "ID1DWO6I",
     "ID1DWO6S",
     "ID1DWO6T",
+    "ID1DWO7N",
     "ID1DWO9H",
     "ID1DWOAX",
     "ID1DWOCK",
@@ -29462,6 +29462,7 @@
     "ID1DWOHJ",
     "ID1DWOIF",
     "ID1DWOKL",
+    "ID1DWOLH",
     "ID1DWON0",
     "ID1DWON1",
     "ID1DWOON",
