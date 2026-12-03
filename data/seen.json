@@ -1815,7 +1815,8 @@
     "ID1BJ92N",
     "ID18L4KV",
     "ID1DYFJN",
-    "ID1DYG9X"
+    "ID1DYG9X",
+    "ID1DYG5X"
   ],
   "initialized_searches": [
     "https://www.olx.pl/elektronika/telefony/bielsko-biala/q-iphone-11/?search%5Bdist%5D=30&search%5Border%5D=created_at%3Adesc",
@@ -2250,7 +2251,8 @@
     "ID1DYQZT",
     "ID1AVNTR",
     "ID1DYSWA",
-    "ID1DYTRY"
+    "ID1DYTRY",
+    "ID1DYG5X"
   ],
   "rejected_ids": [
     "ID10ME2A",
@@ -3384,6 +3386,9 @@
       "discord:7f9f3e346e4cdccee8e5"
     ],
     "ID1DXTVM": [
+      "discord:7f9f3e346e4cdccee8e5"
+    ],
+    "ID1DYG5X": [
       "discord:7f9f3e346e4cdccee8e5"
     ]
   },
